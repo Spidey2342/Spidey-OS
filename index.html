@@ -5,6 +5,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><!-- figma:title --></title>
+    <script>
+      // Paint Ink Navy before React loads when the intro will play, so launch never
+      // flashes light. Key must match INTRO_SEEN_KEY in SplashScreen.tsx.
+      try {
+        if (sessionStorage.getItem("spidey-os-intro-seen") !== "1")
+          document.documentElement.classList.add("intro-pending");
+      } catch (e) {
+        document.documentElement.classList.add("intro-pending");
+      }
+    </script>
+    <style>
+      html.intro-pending,
+      html.intro-pending body {
+        background: #182b3a;
+      }
+    </style>
     <!-- figma:head-end -->
   </head>
   <body>

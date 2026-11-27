@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- Spidey OS mark, favicon weight. Source: src/components/splash/SpideyMark.tsx -->
+  <rect width="120" height="120" rx="27" fill="#182B3A"/>
+  <g transform="translate(60 60) scale(0.84) translate(-60 -60)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60.00 51.00 L60.00 18.00 M67.79 55.50 L96.37 39.00 M67.79 64.50 L96.37 81.00 M60.00 69.00 L60.00 102.00 M52.21 64.50 L23.63 81.00 M52.21 55.50 L23.63 39.00" stroke="#FAFAF7" stroke-opacity="0.38" stroke-width="2.6"/>
+    <path d="M60.00 27.00 L88.58 43.50 L88.58 76.50 L60.00 93.00 L31.42 76.50 L31.42 43.50 Z" stroke="#FAFAF7" stroke-opacity="0.5" stroke-width="3"/>
+    <path d="M60.00 40.00 L77.32 50.00 L77.32 70.00 L60.00 80.00 L42.68 70.00 L42.68 50.00 Z" stroke="#FAFAF7" stroke-opacity="0.85" stroke-width="3.6"/>
+    <circle cx="60" cy="60" r="46" stroke="#FAFAF7" stroke-width="4.6"/>
+    <path d="M87.04 22.79 A46 46 0 0 1 103.75 74.21" stroke="#6BB8B0" stroke-width="8.5"/>
+    <circle cx="60" cy="60" r="7" fill="#FAFAF7" stroke="none"/>
+  </g>
+</svg>

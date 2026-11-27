@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { DEMO_DATE, sampleData } from "../data/sampleData";
 import { daysBetween, todayIn } from "../services/dates";
 import { DEFAULT_TIME_ZONE, shiftWallDate } from "../services/scheduling";
@@ -26,7 +34,7 @@ function shiftDates<T>(value: T, days: number): T {
 }
 
 /** Fresh demo data, re-anchored so the sample "today" is the real current date. */
-const cloneSample = (): AppData => {
+export const cloneSample = (): AppData => {
   const base = JSON.parse(JSON.stringify(sampleData)) as AppData;
   const today = todayIn(base.preferences.timezone || DEFAULT_TIME_ZONE);
   return shiftDates(base, daysBetween(DEMO_DATE, today));
@@ -73,8 +81,28 @@ interface AppStoreValue extends AppData {
 
 const AppStore = createContext<AppStoreValue | null>(null);
 
-export function AppStoreProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<AppData>(loadData);
+export interface AppStoreOptions {
+  /** Starting data (e.g. loaded from Supabase). Defaults to this browser's saved data. */
+  initialData?: AppData;
+  /** Save to localStorage. Off when the data lives in Supabase. */
+  persistLocally?: boolean;
+  /** Called after every change, with the new data. Used to sync to Supabase. */
+  onDataChange?: (data: AppData) => void;
+  /** Builds the data used by "Reset demo data" from the current data. */
+  makeDemoData?: (current: AppData) => AppData;
+}
+
+export function AppStoreProvider({
+  children,
+  initialData,
+  persistLocally = true,
+  onDataChange,
+  makeDemoData = cloneSample,
+}: { children: ReactNode } & AppStoreOptions) {
+  const [data, setData] = useState<AppData>(() => initialData ?? loadData());
+  const onChangeRef = useRef(onDataChange);
+  onChangeRef.current = onDataChange;
+  const firstRender = useRef(true);
   const [now, setNow] = useState(() => Date.now());
   const today = todayIn(data.preferences.timezone, now);
   const [selectedDate, setSelectedDate] = useState(today);
@@ -85,12 +113,17 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {
-      /* storage may be unavailable */
+    if (persistLocally) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch {
+        /* storage may be unavailable */
+      }
     }
-  }, [data]);
+    // The initial data is already where it came from; only report real changes.
+    if (firstRender.current) firstRender.current = false;
+    else onChangeRef.current?.(data);
+  }, [data, persistLocally]);
 
   const value = useMemo<AppStoreValue>(
     () => ({
@@ -146,11 +179,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           return { ...d, seenNotifications: [...seen].slice(-200) };
         }),
       resetDemo: () => {
-        setData(cloneSample());
+        setData((d) => makeDemoData(d));
         setSelectedDate(todayIn(sampleData.preferences.timezone));
       },
     }),
-    [data, now, today, selectedDate],
+    [data, now, today, selectedDate, makeDemoData],
   );
 
   return <AppStore.Provider value={value}>{children}</AppStore.Provider>;

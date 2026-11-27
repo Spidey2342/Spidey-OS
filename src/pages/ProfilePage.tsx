@@ -1,5 +1,16 @@
-import { Bell, ChevronRight, Clock, Download, RotateCcw, Settings2, UserRound } from "lucide-react";
+import {
+  Bell,
+  ChevronRight,
+  Clock,
+  Cloud,
+  Download,
+  LogOut,
+  RotateCcw,
+  Settings2,
+  UserRound,
+} from "lucide-react";
 import { useState } from "react";
+import { useCloud } from "../components/cloud/CloudGate";
 import { Button, Card, Input, Select, Sheet } from "../components/ui";
 import { wallDateTime } from "../services/scheduling";
 import { useAppStore } from "../store/AppStore";
@@ -21,6 +32,7 @@ const reminderLabel = (minutes: number) =>
 
 export function ProfilePage() {
   const store = useAppStore();
+  const cloud = useCloud();
   const { preferences, updatePreferences, resetDemo } = store;
   const [name, setName] = useState(preferences.name);
   const [planningStart, setPlanningStart] = useState(preferences.planningStart);
@@ -73,7 +85,7 @@ export function ProfilePage() {
         <div>
           <h2>{preferences.name}</h2>
           <p>{preferences.email}</p>
-          <small>Personal prototype · local data</small>
+          <small>{cloud ? "Synced to your account" : "Personal prototype · local data"}</small>
         </div>
       </Card>
       <section>
@@ -90,7 +102,11 @@ export function ProfilePage() {
               setSaved(false);
             }}
           />
-          <Input label="Email · unavailable in this prototype" value={preferences.email} disabled />
+          <Input
+            label={cloud ? "Email · your sign-in address" : "Email · unavailable in this prototype"}
+            value={preferences.email}
+            disabled
+          />
           <Button
             disabled={!name.trim() || name.trim() === preferences.name}
             onClick={() => {
@@ -203,12 +219,47 @@ export function ProfilePage() {
           </button>
         </Card>
       </section>
-      <Button variant="secondary" className="reset-button" onClick={resetDemo}>
-        <RotateCcw size={17} /> Reset demo data
-      </Button>
+      {cloud && (
+        <section>
+          <div className="section-heading">
+            <h2>Account</h2>
+          </div>
+          <Card className="menu-list">
+            <button onClick={cloud.retry} disabled={cloud.status !== "error"}>
+              <Cloud />
+              <span>
+                <strong>
+                  {cloud.status === "saved"
+                    ? "All changes saved"
+                    : cloud.status === "saving"
+                      ? "Saving changes…"
+                      : "Changes not saved · tap to retry"}
+                </strong>
+                <small>{cloud.status === "error" ? cloud.error : `Signed in as ${cloud.email}`}</small>
+              </span>
+            </button>
+            <button onClick={() => void cloud.signOut()}>
+              <LogOut />
+              <span>
+                <strong>Sign out</strong>
+                <small>Your data stays in your account</small>
+              </span>
+              <ChevronRight />
+            </button>
+          </Card>
+        </section>
+      )}
+      {/* Signed-in accounts hold real data only; demo data exists only in local mode. */}
+      {!cloud && (
+        <Button variant="secondary" className="reset-button" onClick={resetDemo}>
+          <RotateCcw size={17} /> Reset demo data
+        </Button>
+      )}
       <p className="prototype-note">
-        <UserRound size={15} /> Account and native notification settings will be available after
-        backend and Capacitor integration.
+        <UserRound size={15} />{" "}
+        {cloud
+          ? "Native notification settings will be available after Capacitor integration."
+          : "Account and native notification settings will be available after backend and Capacitor integration."}
       </p>
       {remindersOpen && (
         <Sheet

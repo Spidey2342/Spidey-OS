@@ -3,7 +3,9 @@ import { useState } from "react";
 import { EventForm, type EventDefaults } from "./components/forms/EventForm";
 import { GoalForm } from "./components/forms/GoalForm";
 import { TaskForm } from "./components/forms/TaskForm";
+import { CloudGate } from "./components/cloud/CloudGate";
 import { BottomNav, type MainPage } from "./components/navigation/BottomNav";
+import { shouldPlayIntro, SplashScreen } from "./components/splash/SplashScreen";
 import { AppStoreProvider, useAppStore } from "./store/AppStore";
 import type { Event, Goal, Task } from "./types";
 import { HomePage } from "./pages/HomePage";
@@ -188,9 +190,20 @@ function SpideyApp() {
 }
 
 export default function App() {
+  // Decided once per load; in-app navigation never re-mounts App, so the intro
+  // cannot replay while the app is in use.
+  const [intro, setIntro] = useState(shouldPlayIntro);
   return (
-    <AppStoreProvider>
-      <SpideyApp />
-    </AppStoreProvider>
+    <>
+      {/* Local mode renders the store as before; Supabase mode signs in and syncs first. */}
+      <CloudGate>
+        {(storeOptions) => (
+          <AppStoreProvider {...storeOptions}>
+            <SpideyApp />
+          </AppStoreProvider>
+        )}
+      </CloudGate>
+      {intro && <SplashScreen onFinish={() => setIntro(false)} />}
+    </>
   );
 }

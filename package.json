@@ -8,9 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt",
-    "test": "node --experimental-strip-types --no-warnings --test src/services/scheduling.test.ts src/services/app-logic.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test src/services/scheduling.test.ts src/services/app-logic.test.ts src/services/cloudMapping.test.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
