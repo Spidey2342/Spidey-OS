@@ -20,6 +20,26 @@ const fail = (what: string, error: { message: string } | null) => {
   if (error) throw new Error(`${what}: ${error.message}`);
 };
 
+/** True when the database has not had the guide_state column added yet. */
+const missingGuideColumn = (error: { message: string } | null) =>
+  !!error && /guide_state/.test(error.message);
+
+/**
+ * Writes the profile. If supabase/migrations/002_guide_state.sql has not been run,
+ * the write is retried without onboarding progress so nothing else is blocked;
+ * the guide then falls back to this device's copy (see services/guide.ts).
+ */
+async function writeProfile(client: SupabaseClient, row: ProfileRow, mode: "insert" | "upsert") {
+  const send = (r: ProfileRow | Omit<ProfileRow, "guide_state">) =>
+    mode === "insert" ? client.from("profiles").insert(r) : client.from("profiles").upsert(r);
+  let result = await send(row);
+  if (missingGuideColumn(result.error)) {
+    const { guide_state: _omit, ...rest } = row;
+    result = await send(rest);
+  }
+  return result;
+}
+
 /** Loads everything for the signed-in user, creating their profile on first sign-in. */
 export async function loadCloudData(
   client: SupabaseClient,
@@ -38,7 +58,7 @@ export async function loadCloudData(
       name: meta?.name?.trim() || user.email?.split("@")[0] || "Friend",
       email: user.email ?? defaults.email,
     };
-    const created = await client.from("profiles").insert(profileToRow(user.id, preferences));
+    const created = await writeProfile(client, profileToRow(user.id, preferences), "insert");
     fail("Creating profile", created.error);
   }
   // The sign-in email is the source of truth for the profile's email.
@@ -59,6 +79,11 @@ export async function loadCloudData(
   fail("Loading events", events.error);
   fail("Loading notifications", seen.error);
 
+  const hasData = !!(goals.data?.length || tasks.data?.length || events.data?.length);
+  // Accounts that already hold data predate onboarding: they go straight to the dashboard.
+  if (profileRes.data && !preferences.guide && hasData)
+    preferences = { ...preferences, guide: { onboardingCompletedAt: new Date().toISOString() } };
+
   return {
     preferences,
     goals: (goals.data as GoalRow[]).map(rowToGoal),
@@ -78,7 +103,7 @@ export async function pushCloudChanges(
   c: CloudChanges,
 ): Promise<void> {
   if (c.profile) {
-    const r = await client.from("profiles").upsert(profileToRow(userId, c.profile));
+    const r = await writeProfile(client, profileToRow(userId, c.profile), "upsert");
     fail("Saving profile", r.error);
   }
   if (c.goals.upsert.length) {

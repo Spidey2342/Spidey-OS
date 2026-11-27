@@ -6,7 +6,7 @@
  * `timestamp` columns, so "2025-10-14T09:00:00" round-trips unchanged and is
  * still interpreted in the profile's timezone by the scheduling engine.
  */
-import type { AppData, CategoryId, Event, Goal, Preferences, Task } from "../types/index.ts";
+import type { AppData, CategoryId, Event, Goal, GuideState, Preferences, Task } from "../types/index.ts";
 
 export interface ProfileRow {
   id: string;
@@ -20,6 +20,8 @@ export interface ProfileRow {
   default_task_reminder: number;
   preferred_period: Preferences["preferredPeriod"];
   in_app_reminders: boolean;
+  /** jsonb; absent until supabase/migrations/002_guide_state.sql has been run. */
+  guide_state?: GuideState | null;
 }
 
 export interface GoalRow {
@@ -90,6 +92,7 @@ export const profileToRow = (userId: string, p: Preferences): ProfileRow => ({
   default_task_reminder: p.defaultTaskReminder,
   preferred_period: p.preferredPeriod,
   in_app_reminders: p.inAppReminders !== false,
+  guide_state: p.guide ?? null,
 });
 
 export const rowToProfile = (r: ProfileRow): Preferences => ({
@@ -103,6 +106,7 @@ export const rowToProfile = (r: ProfileRow): Preferences => ({
   defaultTaskReminder: r.default_task_reminder,
   preferredPeriod: r.preferred_period,
   inAppReminders: r.in_app_reminders,
+  ...(r.guide_state ? { guide: r.guide_state } : {}),
 });
 
 export const goalToRow = (userId: string, g: Goal): GoalRow => ({

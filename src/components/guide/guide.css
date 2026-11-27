@@ -1,0 +1,209 @@
+/* Product tour and Help & guide. Uses the app's tokens from index.css. */
+
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 90; /* above the bottom nav and +, below sheets and dialogs */
+  pointer-events: none; /* the app stays usable underneath */
+}
+.tour-dim,
+.tour-hole {
+  position: fixed;
+  pointer-events: none;
+}
+.tour-dim {
+  inset: 0;
+  background: rgba(24, 43, 58, 0.42);
+  animation: tour-fade 240ms ease both;
+}
+.tour-hole {
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 2px var(--teal),
+    0 0 0 9999px rgba(24, 43, 58, 0.42);
+  transition:
+    top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-tip {
+  position: fixed;
+  pointer-events: auto;
+  padding: 16px 16px 14px;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 14px;
+  box-shadow:
+    0 18px 40px rgba(24, 43, 58, 0.22),
+    0 2px 6px rgba(24, 43, 58, 0.08);
+  outline: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 200ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tour.is-ready .tour-tip {
+  opacity: 1;
+  transform: none;
+}
+.tour-tip:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--teal),
+    0 18px 40px rgba(24, 43, 58, 0.22);
+}
+.tour-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tour-meta span:last-child {
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.tour-bar {
+  height: 3px;
+  margin: 8px 0 12px;
+  border-radius: 3px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.tour-bar i {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+  border-radius: inherit;
+  transition: width 260ms ease;
+}
+.tour-tip h2 {
+  font-size: 16px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.tour-tip p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+.tour-actions > div {
+  display: flex;
+  gap: 8px;
+}
+.tour-actions .button {
+  min-height: 40px;
+  padding: 0 14px;
+}
+.tour-skip {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.tour-skip:hover {
+  color: var(--ink);
+}
+
+/* Help & guide sheets */
+.guide-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.guide-list button > span {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.guide-list strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.guide-list small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.guide-list svg {
+  flex: none;
+  color: var(--muted);
+}
+.glossary {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+.glossary dt {
+  font-size: 14px;
+  font-weight: 600;
+}
+.glossary dd {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.quick-guide {
+  display: grid;
+  gap: 18px;
+}
+.quick-guide h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.quick-guide ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+@keyframes tour-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-hole,
+  .tour-tip,
+  .tour-bar i {
+    transition: none;
+  }
+  .tour-dim {
+    animation: none;
+  }
+}

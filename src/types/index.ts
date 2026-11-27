@@ -70,6 +70,16 @@ export interface Goal {
   createdAt: string;
 }
 
+/** First-run onboarding and product tour progress. Stored with the profile. */
+export interface GuideState {
+  /** Set once the onboarding screens are finished; the tour is optional and separate. */
+  onboardingCompletedAt?: string;
+  tutorialStatus?: "completed" | "skipped";
+  /** Step of the full tour to resume from after skipping. */
+  tutorialStep?: number;
+  tutorialUpdatedAt?: string;
+}
+
 export interface Preferences {
   name: string;
   email: string;
@@ -82,6 +92,7 @@ export interface Preferences {
   preferredPeriod: "morning" | "afternoon" | "evening";
   /** In-app reminders in the notification centre. Native notifications are not implemented yet. */
   inAppReminders?: boolean;
+  guide?: GuideState;
 }
 
 export interface AppData {

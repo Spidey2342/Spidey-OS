@@ -2,20 +2,27 @@ import {
   Bell,
   ChevronRight,
   Clock,
+  BookOpen,
   Cloud,
+  Compass,
   Download,
+  HelpCircle,
+  ListChecks,
   LogOut,
   RotateCcw,
   Settings2,
   UserRound,
 } from "lucide-react";
 import { useState } from "react";
+import type { GuideRequest } from "../App";
 import { useCloud } from "../components/cloud/CloudGate";
+import { AREAS, GLOSSARY, QUICK_GUIDE, TOUR_STEPS } from "../components/guide/guideContent";
+import { useGuide } from "../components/guide/useGuide";
 import { Button, Card, Input, Select, Sheet } from "../components/ui";
 import { wallDateTime } from "../services/scheduling";
+import { TIMEZONES } from "../data/timezones";
 import { useAppStore } from "../store/AppStore";
 
-const TIMEZONES = ["Africa/Accra", "Africa/Lagos", "Europe/London", "America/New_York"];
 const EVENT_REMINDERS = [0, 10, 15, 30, 60];
 const TASK_REMINDERS = [0, 30, 60, 120, 240, 1440];
 
@@ -30,8 +37,24 @@ const reminderLabel = (minutes: number) =>
           ? "1 day before"
           : `${minutes / 60} hours before`;
 
-export function ProfilePage() {
+type HelpSheet = "features" | "glossary" | "quick" | null;
+
+export function ProfilePage({ startGuide }: { startGuide: (request: GuideRequest) => void }) {
   const store = useAppStore();
+  const { guide } = useGuide();
+  const [helpSheet, setHelpSheet] = useState<HelpSheet>(null);
+  const resumeStep =
+    guide?.tutorialStatus === "skipped" && guide.tutorialStep !== undefined ? guide.tutorialStep : null;
+  const tourLabel =
+    guide?.tutorialStatus === "completed"
+      ? "Completed · replay any time"
+      : resumeStep !== null
+        ? `Skipped at step ${resumeStep + 1} of ${TOUR_STEPS.length}`
+        : `${TOUR_STEPS.length} short steps across the app`;
+  const openGuide = (request: GuideRequest) => {
+    setHelpSheet(null);
+    startGuide(request);
+  };
   const cloud = useCloud();
   const { preferences, updatePreferences, resetDemo } = store;
   const [name, setName] = useState(preferences.name);
@@ -219,6 +242,55 @@ export function ProfilePage() {
           </button>
         </Card>
       </section>
+      <section>
+        <div className="section-heading">
+          <h2>Help & guide</h2>
+        </div>
+        <Card className="menu-list">
+          {resumeStep !== null && (
+            <button onClick={() => openGuide("resume")}>
+              <Compass />
+              <span>
+                <strong>Resume the tour</strong>
+                <small>Continue from step {resumeStep + 1}</small>
+              </span>
+              <ChevronRight />
+            </button>
+          )}
+          <button onClick={() => openGuide("full")}>
+            <Compass />
+            <span>
+              <strong>{resumeStep !== null ? "Restart the tour" : "Take the tour"}</strong>
+              <small>{tourLabel}</small>
+            </span>
+            <ChevronRight />
+          </button>
+          <button onClick={() => setHelpSheet("features")}>
+            <ListChecks />
+            <span>
+              <strong>Feature guides</strong>
+              <small>A short walkthrough of one area</small>
+            </span>
+            <ChevronRight />
+          </button>
+          <button onClick={() => setHelpSheet("quick")}>
+            <BookOpen />
+            <span>
+              <strong>Quick guide</strong>
+              <small>Tasks, events, goals and scheduling</small>
+            </span>
+            <ChevronRight />
+          </button>
+          <button onClick={() => setHelpSheet("glossary")}>
+            <HelpCircle />
+            <span>
+              <strong>Glossary</strong>
+              <small>What the key terms mean</small>
+            </span>
+            <ChevronRight />
+          </button>
+        </Card>
+      </section>
       {cloud && (
         <section>
           <div className="section-heading">
@@ -261,6 +333,51 @@ export function ProfilePage() {
           ? "Native notification settings will be available after Capacitor integration."
           : "Account and native notification settings will be available after backend and Capacitor integration."}
       </p>
+      {helpSheet === "features" && (
+        <Sheet title="Feature guides" onClose={() => setHelpSheet(null)}>
+          <ul className="guide-list">
+            {AREAS.map((area) => (
+              <li key={area.id}>
+                <button onClick={() => openGuide(area.id)}>
+                  <span>
+                    <strong>{area.title}</strong>
+                    <small>{area.summary}</small>
+                  </span>
+                  <ChevronRight size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
+      {helpSheet === "quick" && (
+        <Sheet title="Quick guide" onClose={() => setHelpSheet(null)}>
+          <div className="quick-guide">
+            {QUICK_GUIDE.map((section) => (
+              <section key={section.title}>
+                <h3>{section.title}</h3>
+                <ul>
+                  {section.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </Sheet>
+      )}
+      {helpSheet === "glossary" && (
+        <Sheet title="Glossary" onClose={() => setHelpSheet(null)}>
+          <dl className="glossary">
+            {GLOSSARY.map((item) => (
+              <div key={item.term}>
+                <dt>{item.term}</dt>
+                <dd>{item.meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </Sheet>
+      )}
       {remindersOpen && (
         <Sheet
           title="Reminders"

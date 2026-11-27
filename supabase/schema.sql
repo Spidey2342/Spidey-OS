@@ -19,9 +19,13 @@ create table if not exists profiles (
   preferred_period        text not null default 'morning'
                           check (preferred_period in ('morning', 'afternoon', 'evening')),
   in_app_reminders        boolean not null default true,
+  guide_state             jsonb,          -- onboarding and tour progress
   created_at              timestamptz not null default now(),
   check (planning_end > planning_start)
 );
+
+-- Databases created before guide_state existed:
+alter table profiles add column if not exists guide_state jsonb;
 
 -- 2. Categories: shared, read-only list ----------------------------------------
 create table if not exists categories (

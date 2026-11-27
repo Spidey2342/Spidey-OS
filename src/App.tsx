@@ -4,6 +4,16 @@ import { EventForm, type EventDefaults } from "./components/forms/EventForm";
 import { GoalForm } from "./components/forms/GoalForm";
 import { TaskForm } from "./components/forms/TaskForm";
 import { CloudGate } from "./components/cloud/CloudGate";
+import {
+  stepsForArea,
+  TOUR_STEPS,
+  type AreaId,
+  type TourStep,
+  type TourView,
+} from "./components/guide/guideContent";
+import { Tour } from "./components/guide/Tour";
+import { useGuide } from "./components/guide/useGuide";
+import { Onboarding } from "./components/onboarding/Onboarding";
 import { BottomNav, type MainPage } from "./components/navigation/BottomNav";
 import { shouldPlayIntro, SplashScreen } from "./components/splash/SplashScreen";
 import { AppStoreProvider, useAppStore } from "./store/AppStore";
@@ -37,8 +47,19 @@ interface PlannerState {
   fromForm?: TaskFormState;
 }
 
+/** "full" restarts the tour, "resume" continues a skipped one, an area opens one guide. */
+export type GuideRequest = "full" | "resume" | AreaId;
+
+interface TourState {
+  steps: TourStep[];
+  start: number;
+  mode: "full" | "area";
+}
+
 function SpideyApp() {
   const { selectedDate, today } = useAppStore();
+  const guide = useGuide();
+  const [tour, setTour] = useState<TourState | null>(null);
   const [page, setPage] = useState<MainPage>("home");
   const [subPage, setSubPage] = useState<SubPage>(null);
   const [quickAdd, setQuickAdd] = useState(false);
@@ -77,6 +98,51 @@ function SpideyApp() {
     if (planner.fromForm) setTaskForm(planner.fromForm);
     setPlanner({});
   };
+
+  /** Puts the app on the screen a tour step explains, closing anything in the way. */
+  const showView = (view: TourView) => {
+    setQuickAdd(false);
+    setEventForm(null);
+    setTaskForm(null);
+    setGoalForm(null);
+    const nextSub = view.sub ?? null;
+    const changed = view.page !== page || nextSub !== subPage;
+    if (view.sub === "planner" && subPage !== "planner") setPlanner({});
+    setPage(view.page);
+    setSubPage(nextSub);
+    if (changed) window.scrollTo(0, 0);
+  };
+
+  const startGuide = (request: GuideRequest) => {
+    if (request === "full" || request === "resume") {
+      const start = request === "resume" ? (guide.guide?.tutorialStep ?? 0) : 0;
+      setTour({ steps: TOUR_STEPS, start, mode: "full" });
+    } else {
+      setTour({ steps: stepsForArea(request), start: 0, mode: "area" });
+    }
+  };
+
+  const closeTour = (result: "finished" | "skipped", index: number) => {
+    // Only the full tour records completion; single-feature guides are just help.
+    if (tour?.mode === "full") {
+      if (result === "finished") guide.tourFinished();
+      else guide.tourSkipped(index);
+    }
+    setTour(null);
+  };
+
+  // New users set up their workspace first; the tour is offered at the end.
+  if (!guide.onboarded)
+    return (
+      <Onboarding
+        onFinish={(setup, takeTour) => {
+          guide.completeOnboarding(setup);
+          setPage("home");
+          setSubPage(null);
+          if (takeTour) setTour({ steps: TOUR_STEPS, start: 0, mode: "full" });
+        }}
+      />
+    );
 
   const content =
     subPage === "goals" ? (
@@ -119,7 +185,7 @@ function SpideyApp() {
     ) : page === "insights" ? (
       <InsightsPage />
     ) : (
-      <ProfilePage />
+      <ProfilePage startGuide={startGuide} />
     );
 
   return (
@@ -183,6 +249,16 @@ function SpideyApp() {
         <GoalForm
           initial={goalForm === "new" ? undefined : goalForm}
           onClose={() => setGoalForm(null)}
+        />
+      )}
+      {tour && (
+        <Tour
+          key={`${tour.mode}-${tour.steps[0]?.area}-${tour.start}`}
+          steps={tour.steps}
+          startIndex={tour.start}
+          mode={tour.mode}
+          navigate={showView}
+          onClose={closeTour}
         />
       )}
     </div>

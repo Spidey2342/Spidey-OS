@@ -47,12 +47,17 @@ function loadData(): AppData {
     const parsed = JSON.parse(saved) as Partial<AppData>;
     if (!Array.isArray(parsed.events) || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.goals))
       return cloneSample();
+    const preferences = { ...sampleData.preferences, ...parsed.preferences };
+    // Saved data from before onboarding existed belongs to an existing user:
+    // they go straight to the dashboard. Nothing else in their data changes.
+    if (!preferences.guide)
+      preferences.guide = { onboardingCompletedAt: new Date().toISOString() };
     return {
       ...parsed,
       events: parsed.events,
       tasks: parsed.tasks,
       goals: parsed.goals,
-      preferences: { ...sampleData.preferences, ...parsed.preferences },
+      preferences,
     } as AppData;
   } catch {
     return cloneSample();
@@ -179,7 +184,11 @@ export function AppStoreProvider({
           return { ...d, seenNotifications: [...seen].slice(-200) };
         }),
       resetDemo: () => {
-        setData((d) => makeDemoData(d));
+        // Demo data replaces records only; onboarding and tour progress are kept.
+        setData((d) => {
+          const next = makeDemoData(d);
+          return { ...next, preferences: { ...next.preferences, guide: d.preferences.guide } };
+        });
         setSelectedDate(todayIn(sampleData.preferences.timezone));
       },
     }),
