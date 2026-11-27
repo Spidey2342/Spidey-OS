@@ -1,0 +1,10 @@
+{
+  "description": "Organize your schedule, tasks, and goals in one personal command center, with smart planning and conflict detection to help you make time for what matters.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

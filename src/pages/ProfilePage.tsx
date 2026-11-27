@@ -1,0 +1,264 @@
+import { Bell, ChevronRight, Clock, Download, RotateCcw, Settings2, UserRound } from "lucide-react";
+import { useState } from "react";
+import { Button, Card, Input, Select, Sheet } from "../components/ui";
+import { wallDateTime } from "../services/scheduling";
+import { useAppStore } from "../store/AppStore";
+
+const TIMEZONES = ["Africa/Accra", "Africa/Lagos", "Europe/London", "America/New_York"];
+const EVENT_REMINDERS = [0, 10, 15, 30, 60];
+const TASK_REMINDERS = [0, 30, 60, 120, 240, 1440];
+
+const reminderLabel = (minutes: number) =>
+  minutes === 0
+    ? "No reminder"
+    : minutes < 60
+      ? `${minutes} minutes before`
+      : minutes === 60
+        ? "1 hour before"
+        : minutes === 1440
+          ? "1 day before"
+          : `${minutes / 60} hours before`;
+
+export function ProfilePage() {
+  const store = useAppStore();
+  const { preferences, updatePreferences, resetDemo } = store;
+  const [name, setName] = useState(preferences.name);
+  const [planningStart, setPlanningStart] = useState(preferences.planningStart);
+  const [planningEnd, setPlanningEnd] = useState(preferences.planningEnd);
+  const [remindersOpen, setRemindersOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const remindersOn = preferences.inAppReminders !== false;
+
+  // Planning hours are only stored when the range is valid, so the engine never sees bad input.
+  const hoursValid = (() => {
+    const s = wallDateTime(store.today, planningStart, preferences.timezone);
+    const e = wallDateTime(store.today, planningEnd, preferences.timezone);
+    return s !== null && e !== null && e > s;
+  })();
+  const changeHours = (start: string, end: string) => {
+    setPlanningStart(start);
+    setPlanningEnd(end);
+    const s = wallDateTime(store.today, start, preferences.timezone);
+    const e = wallDateTime(store.today, end, preferences.timezone);
+    if (s !== null && e !== null && e > s) updatePreferences({ planningStart: start, planningEnd: end });
+  };
+
+  const exportData = () => {
+    const { events, tasks, goals, preferences: prefs } = store;
+    const blob = new Blob([JSON.stringify({ events, tasks, goals, preferences: prefs }, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `spidey-os-${store.today}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const timezones = TIMEZONES.includes(preferences.timezone)
+    ? TIMEZONES
+    : [preferences.timezone, ...TIMEZONES];
+
+  return (
+    <main className="page profile-page">
+      <header className="page-header">
+        <div>
+          <h1>Profile</h1>
+          <p>Preferences and routines</p>
+        </div>
+      </header>
+      <Card className="profile-card">
+        <div className="avatar large">{preferences.name.slice(0, 2).toUpperCase()}</div>
+        <div>
+          <h2>{preferences.name}</h2>
+          <p>{preferences.email}</p>
+          <small>Personal prototype · local data</small>
+        </div>
+      </Card>
+      <section>
+        <div className="section-heading">
+          <h2>Personal information</h2>
+        </div>
+        <Card className="settings-card">
+          <Input
+            label="Name"
+            value={name}
+            error={!name.trim() ? "Enter a name" : undefined}
+            onChange={(e) => {
+              setName(e.target.value);
+              setSaved(false);
+            }}
+          />
+          <Input label="Email · unavailable in this prototype" value={preferences.email} disabled />
+          <Button
+            disabled={!name.trim() || name.trim() === preferences.name}
+            onClick={() => {
+              updatePreferences({ name: name.trim() });
+              setSaved(true);
+            }}
+          >
+            {saved ? "Profile saved" : "Save profile"}
+          </Button>
+        </Card>
+      </section>
+      <section>
+        <div className="section-heading">
+          <h2>Scheduling preferences</h2>
+        </div>
+        <Card className="settings-card">
+          <Select
+            label="Timezone"
+            value={preferences.timezone}
+            onChange={(e) => updatePreferences({ timezone: e.target.value })}
+          >
+            {timezones.map((zone) => (
+              <option key={zone}>{zone}</option>
+            ))}
+          </Select>
+          <div className="form-grid">
+            <Input
+              label="Planning starts"
+              type="time"
+              value={planningStart}
+              onChange={(e) => changeHours(e.target.value, planningEnd)}
+            />
+            <Input
+              label="Planning ends"
+              type="time"
+              value={planningEnd}
+              error={hoursValid ? undefined : "End must be after start"}
+              onChange={(e) => changeHours(planningStart, e.target.value)}
+            />
+          </div>
+          <Select
+            label="Preferred work period"
+            value={preferences.preferredPeriod}
+            onChange={(e) =>
+              updatePreferences({
+                preferredPeriod: e.target.value as typeof preferences.preferredPeriod,
+              })
+            }
+          >
+            <option value="morning">Morning</option>
+            <option value="afternoon">Afternoon</option>
+            <option value="evening">Evening</option>
+          </Select>
+          <Select
+            label="Week starts on"
+            value={preferences.weekStartsOn}
+            onChange={(e) => updatePreferences({ weekStartsOn: Number(e.target.value) as 0 | 1 })}
+          >
+            <option value={1}>Monday</option>
+            <option value={0}>Sunday</option>
+          </Select>
+        </Card>
+      </section>
+      <section>
+        <div className="section-heading">
+          <h2>Reminders</h2>
+        </div>
+        <Card className="menu-list">
+          <button onClick={() => setRemindersOpen(true)}>
+            <Bell />
+            <span>
+              <strong>In-app reminders</strong>
+              <small>{remindersOn ? "On · shown in the notification centre" : "Off"}</small>
+            </span>
+            <ChevronRight />
+          </button>
+          <button onClick={() => setRemindersOpen(true)}>
+            <Clock />
+            <span>
+              <strong>Default reminders</strong>
+              <small>
+                Events: {reminderLabel(preferences.defaultEventReminder).toLowerCase()} · Tasks:{" "}
+                {reminderLabel(preferences.defaultTaskReminder).toLowerCase()}
+              </small>
+            </span>
+            <ChevronRight />
+          </button>
+        </Card>
+      </section>
+      <section>
+        <div className="section-heading">
+          <h2>Application</h2>
+        </div>
+        <Card className="menu-list">
+          <button disabled>
+            <Settings2 />
+            <span>
+              <strong>Category management</strong>
+              <small>Unavailable in this prototype</small>
+            </span>
+            <ChevronRight />
+          </button>
+          <button onClick={exportData}>
+            <Download />
+            <span>
+              <strong>Data export</strong>
+              <small>Download your local data as JSON</small>
+            </span>
+            <ChevronRight />
+          </button>
+        </Card>
+      </section>
+      <Button variant="secondary" className="reset-button" onClick={resetDemo}>
+        <RotateCcw size={17} /> Reset demo data
+      </Button>
+      <p className="prototype-note">
+        <UserRound size={15} /> Account and native notification settings will be available after
+        backend and Capacitor integration.
+      </p>
+      {remindersOpen && (
+        <Sheet
+          title="Reminders"
+          onClose={() => setRemindersOpen(false)}
+          footer={<Button onClick={() => setRemindersOpen(false)}>Done</Button>}
+        >
+          <label className="switch-row">
+            <span>
+              <strong>In-app reminders</strong>
+              <small>Upcoming events and deadlines in the notification centre</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={remindersOn}
+              onChange={(e) => updatePreferences({ inAppReminders: e.target.checked })}
+            />
+          </label>
+          <Select
+            label="Default event reminder"
+            value={preferences.defaultEventReminder}
+            onChange={(e) => updatePreferences({ defaultEventReminder: Number(e.target.value) })}
+          >
+            {[...new Set([...EVENT_REMINDERS, preferences.defaultEventReminder])]
+              .sort((a, b) => a - b)
+              .map((m) => (
+                <option key={m} value={m}>
+                  {reminderLabel(m)}
+                </option>
+              ))}
+          </Select>
+          <Select
+            label="Task deadline reminder"
+            value={preferences.defaultTaskReminder}
+            onChange={(e) => updatePreferences({ defaultTaskReminder: Number(e.target.value) })}
+          >
+            {[...new Set([...TASK_REMINDERS, preferences.defaultTaskReminder])]
+              .sort((a, b) => a - b)
+              .map((m) => (
+                <option key={m} value={m}>
+                  {reminderLabel(m)}
+                </option>
+              ))}
+          </Select>
+          <p className="muted">
+            Reminders appear inside the app only. Native device notifications are not implemented
+            yet.
+          </p>
+        </Sheet>
+      )}
+    </main>
+  );
+}

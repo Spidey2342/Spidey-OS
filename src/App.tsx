@@ -1,0 +1,196 @@
+import { CalendarPlus, CheckSquare2, Plus, Target, X } from "lucide-react";
+import { useState } from "react";
+import { EventForm, type EventDefaults } from "./components/forms/EventForm";
+import { GoalForm } from "./components/forms/GoalForm";
+import { TaskForm } from "./components/forms/TaskForm";
+import { BottomNav, type MainPage } from "./components/navigation/BottomNav";
+import { AppStoreProvider, useAppStore } from "./store/AppStore";
+import type { Event, Goal, Task } from "./types";
+import { HomePage } from "./pages/HomePage";
+import { CalendarPage } from "./pages/CalendarPage";
+import { TasksPage } from "./pages/TasksPage";
+import { GoalsPage } from "./pages/GoalsPage";
+import { PlannerPage } from "./pages/PlannerPage";
+import { InsightsPage } from "./pages/InsightsPage";
+import { ProfilePage } from "./pages/ProfilePage";
+
+type SubPage = "goals" | "planner" | null;
+
+interface EventFormState {
+  initial?: Event;
+  defaults?: EventDefaults;
+}
+
+interface TaskFormState {
+  /** Saved task being edited. */
+  initial?: Task;
+  /** Unsaved form state restored after visiting the planner. */
+  draft?: Task;
+  scheduleRequested?: boolean;
+}
+
+interface PlannerState {
+  task?: Task;
+  /** Set when the planner was opened from the task form; the form is restored afterwards. */
+  fromForm?: TaskFormState;
+}
+
+function SpideyApp() {
+  const { selectedDate, today } = useAppStore();
+  const [page, setPage] = useState<MainPage>("home");
+  const [subPage, setSubPage] = useState<SubPage>(null);
+  const [quickAdd, setQuickAdd] = useState(false);
+  const [eventForm, setEventForm] = useState<EventFormState | null>(null);
+  const [taskForm, setTaskForm] = useState<TaskFormState | null>(null);
+  const [goalForm, setGoalForm] = useState<Goal | "new" | null>(null);
+  const [planner, setPlanner] = useState<PlannerState>({});
+
+  const navigate = (next: MainPage) => {
+    setPage(next);
+    setSubPage(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openEvent = (event: Event) => setEventForm({ initial: event });
+  const createEvent = (date?: string, time?: string) =>
+    setEventForm({ defaults: { date: date ?? (page === "calendar" ? selectedDate : today), time } });
+  const openTask = (task: Task) => setTaskForm({ initial: task });
+
+  /** Planner for a saved task (or no task): accepting saves immediately. */
+  const openPlanner = (task?: Task) => {
+    setPlanner({ task });
+    setSubPage("planner");
+    setTaskForm(null);
+    window.scrollTo(0, 0);
+  };
+  /** Planner from the task form: the form's unsaved state is kept and restored. */
+  const openPlannerFromForm = (form: TaskFormState) => (draft: Task, scheduleRequested: boolean) => {
+    setPlanner({ task: draft, fromForm: { initial: form.initial, draft, scheduleRequested } });
+    setSubPage("planner");
+    setTaskForm(null);
+    window.scrollTo(0, 0);
+  };
+  const closePlanner = () => {
+    setSubPage(null);
+    // Rejecting a slot changes nothing: return to the form exactly as it was.
+    if (planner.fromForm) setTaskForm(planner.fromForm);
+    setPlanner({});
+  };
+
+  const content =
+    subPage === "goals" ? (
+      <GoalsPage
+        back={() => setSubPage(null)}
+        createGoal={() => setGoalForm("new")}
+        editGoal={setGoalForm}
+      />
+    ) : subPage === "planner" ? (
+      <PlannerPage
+        initialTask={planner.task}
+        returnToForm={!!planner.fromForm}
+        back={closePlanner}
+        onPick={(picked) => {
+          setSubPage(null);
+          setTaskForm({ initial: planner.fromForm?.initial, draft: picked, scheduleRequested: true });
+          setPlanner({});
+        }}
+        onScheduled={() => {
+          setSubPage(null);
+          setPlanner({});
+          setPage("tasks");
+        }}
+      />
+    ) : page === "home" ? (
+      <HomePage
+        openEvent={openEvent}
+        openTask={openTask}
+        openPlanner={openPlanner}
+        goTasks={() => navigate("tasks")}
+      />
+    ) : page === "calendar" ? (
+      <CalendarPage openEvent={openEvent} openTask={openTask} createEvent={createEvent} />
+    ) : page === "tasks" ? (
+      <TasksPage
+        openTask={openTask}
+        openPlanner={openPlanner}
+        openGoals={() => setSubPage("goals")}
+      />
+    ) : page === "insights" ? (
+      <InsightsPage />
+    ) : (
+      <ProfilePage />
+    );
+
+  return (
+    <div className="app-shell">
+      {content}
+      {!subPage && (
+        <button
+          className={`fab ${quickAdd ? "open" : ""}`}
+          onClick={() => setQuickAdd((v) => !v)}
+          aria-label="Quick add"
+        >
+          {quickAdd ? <X /> : <Plus />}
+        </button>
+      )}
+      {quickAdd && (
+        <div className="quick-add">
+          <button
+            onClick={() => {
+              createEvent();
+              setQuickAdd(false);
+            }}
+          >
+            <CalendarPlus /> New event
+          </button>
+          <button
+            onClick={() => {
+              setTaskForm({});
+              setQuickAdd(false);
+            }}
+          >
+            <CheckSquare2 /> New task
+          </button>
+          <button
+            onClick={() => {
+              setGoalForm("new");
+              setQuickAdd(false);
+            }}
+          >
+            <Target /> New goal
+          </button>
+        </div>
+      )}
+      {!subPage && <BottomNav active={page} onChange={navigate} />}
+      {eventForm && (
+        <EventForm
+          initial={eventForm.initial}
+          defaults={eventForm.defaults}
+          onClose={() => setEventForm(null)}
+        />
+      )}
+      {taskForm && (
+        <TaskForm
+          initial={taskForm.initial}
+          draft={taskForm.draft}
+          scheduleRequested={taskForm.scheduleRequested}
+          onClose={() => setTaskForm(null)}
+          openPlanner={openPlannerFromForm(taskForm)}
+        />
+      )}
+      {goalForm && (
+        <GoalForm
+          initial={goalForm === "new" ? undefined : goalForm}
+          onClose={() => setGoalForm(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppStoreProvider>
+      <SpideyApp />
+    </AppStoreProvider>
+  );
+}
