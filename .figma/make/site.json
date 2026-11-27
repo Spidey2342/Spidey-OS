@@ -1,5 +1,6 @@
 {
-  "description": "Organize your schedule, tasks, and goals in one personal command center, with smart planning and conflict detection to help you make time for what matters.",
+  "title": "Spidey OS",
+  "description": "Take control. Move with purpose. Your personal operating system for schedules, tasks and goals, with smart planning and conflict detection.",
   "robots": {
     "index": false
   },
