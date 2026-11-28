@@ -80,6 +80,14 @@ export interface GuideState {
   tutorialUpdatedAt?: string;
 }
 
+/** Account-wide settings for system notifications (device permission is separate). */
+export interface NotificationSettings {
+  eventReminders: boolean;
+  taskReminders: boolean;
+  /** HH:mm local times; may run overnight, e.g. 22:00–07:00. */
+  quietHours: { enabled: boolean; start: string; end: string };
+}
+
 export interface Preferences {
   name: string;
   email: string;
@@ -93,6 +101,7 @@ export interface Preferences {
   /** In-app reminders in the notification centre. Native notifications are not implemented yet. */
   inAppReminders?: boolean;
   guide?: GuideState;
+  notifications?: NotificationSettings;
 }
 
 export interface AppData {

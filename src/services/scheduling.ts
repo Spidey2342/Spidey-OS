@@ -1,4 +1,4 @@
-import type { Event, Task, TaskStatus } from "../types";
+import type { Event, Task, TaskStatus } from "../types/index.ts";
 
 /**
  * Scheduling engine.

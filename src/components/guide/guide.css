@@ -207,3 +207,40 @@
     animation: none;
   }
 }
+
+/* Device notifications panel (Profile → Reminders) */
+.notify-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.notify-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--teal);
+}
+.notify-panel-head strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.notify-panel .muted {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.notify-warning {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.notify-warning .button {
+  justify-self: start;
+  padding: 0;
+  min-height: 32px;
+}

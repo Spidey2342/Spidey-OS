@@ -6,7 +6,16 @@
  * `timestamp` columns, so "2025-10-14T09:00:00" round-trips unchanged and is
  * still interpreted in the profile's timezone by the scheduling engine.
  */
-import type { AppData, CategoryId, Event, Goal, GuideState, Preferences, Task } from "../types/index.ts";
+import type {
+  AppData,
+  CategoryId,
+  Event,
+  Goal,
+  GuideState,
+  NotificationSettings,
+  Preferences,
+  Task,
+} from "../types/index.ts";
 
 export interface ProfileRow {
   id: string;
@@ -23,6 +32,37 @@ export interface ProfileRow {
   /** jsonb; absent until supabase/migrations/002_guide_state.sql has been run. */
   guide_state?: GuideState | null;
 }
+
+export interface NotificationPreferencesRow {
+  user_id: string;
+  event_reminders: boolean;
+  task_reminders: boolean;
+  quiet_hours_enabled: boolean;
+  quiet_start: string;
+  quiet_end: string;
+}
+
+export const notificationSettingsToRow = (
+  userId: string,
+  n: NotificationSettings,
+): NotificationPreferencesRow => ({
+  user_id: userId,
+  event_reminders: n.eventReminders,
+  task_reminders: n.taskReminders,
+  quiet_hours_enabled: n.quietHours.enabled,
+  quiet_start: n.quietHours.start,
+  quiet_end: n.quietHours.end,
+});
+
+export const rowToNotificationSettings = (r: NotificationPreferencesRow): NotificationSettings => ({
+  eventReminders: r.event_reminders,
+  taskReminders: r.task_reminders,
+  quietHours: {
+    enabled: r.quiet_hours_enabled,
+    start: r.quiet_start.slice(0, 5),
+    end: r.quiet_end.slice(0, 5),
+  },
+});
 
 export interface GoalRow {
   id: string;

@@ -262,7 +262,7 @@ export const TOUR_STEPS: TourStep[] = [
     view: PROFILE,
     target: sectionTitled("profile-page", "Reminders"),
     title: "Reminders",
-    body: "Choose default reminders for events and task deadlines, or turn in-app reminders off.",
+    body: "Choose default reminders, set quiet hours, and turn on notifications for this phone or browser.",
   },
   {
     area: "profile",

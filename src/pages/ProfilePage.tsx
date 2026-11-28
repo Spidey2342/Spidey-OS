@@ -18,6 +18,7 @@ import type { GuideRequest } from "../App";
 import { useCloud } from "../components/cloud/CloudGate";
 import { AREAS, GLOSSARY, QUICK_GUIDE, TOUR_STEPS } from "../components/guide/guideContent";
 import { useGuide } from "../components/guide/useGuide";
+import { NotificationSettingsPanel } from "../notifications/NotificationSettingsPanel";
 import { Button, Card, Input, Select, Sheet } from "../components/ui";
 import { wallDateTime } from "../services/scheduling";
 import { TIMEZONES } from "../data/timezones";
@@ -330,8 +331,8 @@ export function ProfilePage({ startGuide }: { startGuide: (request: GuideRequest
       <p className="prototype-note">
         <UserRound size={15} />{" "}
         {cloud
-          ? "Native notification settings will be available after Capacitor integration."
-          : "Account and native notification settings will be available after backend and Capacitor integration."}
+          ? "Phone and browser notifications are set up per device in Reminders."
+          : "Sign in to sync your data and get reminders in this browser."}
       </p>
       {helpSheet === "features" && (
         <Sheet title="Feature guides" onClose={() => setHelpSheet(null)}>
@@ -421,10 +422,7 @@ export function ProfilePage({ startGuide }: { startGuide: (request: GuideRequest
                 </option>
               ))}
           </Select>
-          <p className="muted">
-            Reminders appear inside the app only. Native device notifications are not implemented
-            yet.
-          </p>
+          <NotificationSettingsPanel />
         </Sheet>
       )}
     </main>

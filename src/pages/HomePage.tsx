@@ -312,8 +312,8 @@ export function HomePage({
             <EmptyState title="You're all caught up" text="Reminders, deadlines and conflicts will appear here." />
           )}
           <p className="muted">
-            In-app notifications only{preferences.inAppReminders === false ? " (reminders are off in Profile)" : ""}.
-            Device notifications are not available in this prototype.
+            {preferences.inAppReminders === false ? "In-app reminders are off. " : ""}
+            Turn on phone or browser notifications in Profile → Reminders.
           </p>
         </Sheet>
       )}

@@ -12,6 +12,8 @@ import { AuthScreen } from "./AuthScreen";
 export type SyncStatus = "saved" | "saving" | "error";
 
 export interface CloudValue {
+  client: SupabaseClient;
+  userId: string;
   email: string;
   status: SyncStatus;
   error: string;
@@ -22,6 +24,12 @@ export interface CloudValue {
 const CloudContext = createContext<CloudValue | null>(null);
 /** Supabase account and sync state, or null when the app runs locally. */
 export const useCloud = () => useContext(CloudContext);
+
+/** Work to finish before signing out (e.g. removing this device's push credentials). */
+const beforeSignOut: { current: (() => Promise<void>) | null } = { current: null };
+export const setBeforeSignOut = (fn: (() => Promise<void>) | null) => {
+  beforeSignOut.current = fn;
+};
 
 /**
  * Settings for a brand-new account. Name and email come from sign-up; nothing
@@ -171,6 +179,8 @@ function SupabaseGate({
 
   const signOut = useCallback(async () => {
     await flush();
+    // Stop this device receiving pushes for an account that is no longer signed in here.
+    await beforeSignOut.current?.().catch(() => undefined);
     synced.current = latest.current = null;
     await client.auth.signOut();
   }, [client, flush]);
@@ -204,6 +214,8 @@ function SupabaseGate({
     );
 
   const value: CloudValue = {
+    client,
+    userId: state.session.user.id,
     email: state.session.user.email ?? "",
     status,
     error,

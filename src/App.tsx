@@ -14,6 +14,8 @@ import {
 import { Tour } from "./components/guide/Tour";
 import { useGuide } from "./components/guide/useGuide";
 import { Onboarding } from "./components/onboarding/Onboarding";
+import { NotificationsProvider } from "./notifications/NotificationsProvider";
+import type { ReminderRoute } from "./notifications/planner";
 import { BottomNav, type MainPage } from "./components/navigation/BottomNav";
 import { shouldPlayIntro, SplashScreen } from "./components/splash/SplashScreen";
 import { AppStoreProvider, useAppStore } from "./store/AppStore";
@@ -57,7 +59,7 @@ interface TourState {
 }
 
 function SpideyApp() {
-  const { selectedDate, today } = useAppStore();
+  const { selectedDate, today, events, tasks } = useAppStore();
   const guide = useGuide();
   const [tour, setTour] = useState<TourState | null>(null);
   const [page, setPage] = useState<MainPage>("home");
@@ -75,7 +77,9 @@ function SpideyApp() {
   };
   const openEvent = (event: Event) => setEventForm({ initial: event });
   const createEvent = (date?: string, time?: string) =>
-    setEventForm({ defaults: { date: date ?? (page === "calendar" ? selectedDate : today), time } });
+    setEventForm({
+      defaults: { date: date ?? (page === "calendar" ? selectedDate : today), time },
+    });
   const openTask = (task: Task) => setTaskForm({ initial: task });
 
   /** Planner for a saved task (or no task): accepting saves immediately. */
@@ -86,12 +90,13 @@ function SpideyApp() {
     window.scrollTo(0, 0);
   };
   /** Planner from the task form: the form's unsaved state is kept and restored. */
-  const openPlannerFromForm = (form: TaskFormState) => (draft: Task, scheduleRequested: boolean) => {
-    setPlanner({ task: draft, fromForm: { initial: form.initial, draft, scheduleRequested } });
-    setSubPage("planner");
-    setTaskForm(null);
-    window.scrollTo(0, 0);
-  };
+  const openPlannerFromForm =
+    (form: TaskFormState) => (draft: Task, scheduleRequested: boolean) => {
+      setPlanner({ task: draft, fromForm: { initial: form.initial, draft, scheduleRequested } });
+      setSubPage("planner");
+      setTaskForm(null);
+      window.scrollTo(0, 0);
+    };
   const closePlanner = () => {
     setSubPage(null);
     // Rejecting a slot changes nothing: return to the form exactly as it was.
@@ -111,6 +116,27 @@ function SpideyApp() {
     setPage(view.page);
     setSubPage(nextSub);
     if (changed) window.scrollTo(0, 0);
+  };
+
+  /** Opens the event or task a tapped notification points to, if it still exists. */
+  const openRoute = (route: ReminderRoute) => {
+    setTour(null);
+    setQuickAdd(false);
+    if (route.kind === "event") {
+      const event = events.find((e) => e.id === route.id);
+      if (event) {
+        setPage("calendar");
+        setSubPage(null);
+        setEventForm({ initial: event });
+      }
+    } else {
+      const task = tasks.find((t) => t.id === route.id);
+      if (task) {
+        setPage("tasks");
+        setSubPage(null);
+        setTaskForm({ initial: task });
+      }
+    }
   };
 
   const startGuide = (request: GuideRequest) => {
@@ -158,7 +184,11 @@ function SpideyApp() {
         back={closePlanner}
         onPick={(picked) => {
           setSubPage(null);
-          setTaskForm({ initial: planner.fromForm?.initial, draft: picked, scheduleRequested: true });
+          setTaskForm({
+            initial: planner.fromForm?.initial,
+            draft: picked,
+            scheduleRequested: true,
+          });
           setPlanner({});
         }}
         onScheduled={() => {
@@ -189,79 +219,81 @@ function SpideyApp() {
     );
 
   return (
-    <div className="app-shell">
-      {content}
-      {!subPage && (
-        <button
-          className={`fab ${quickAdd ? "open" : ""}`}
-          onClick={() => setQuickAdd((v) => !v)}
-          aria-label="Quick add"
-        >
-          {quickAdd ? <X /> : <Plus />}
-        </button>
-      )}
-      {quickAdd && (
-        <div className="quick-add">
+    <NotificationsProvider onOpen={openRoute}>
+      <div className="app-shell">
+        {content}
+        {!subPage && (
           <button
-            onClick={() => {
-              createEvent();
-              setQuickAdd(false);
-            }}
+            className={`fab ${quickAdd ? "open" : ""}`}
+            onClick={() => setQuickAdd((v) => !v)}
+            aria-label="Quick add"
           >
-            <CalendarPlus /> New event
+            {quickAdd ? <X /> : <Plus />}
           </button>
-          <button
-            onClick={() => {
-              setTaskForm({});
-              setQuickAdd(false);
-            }}
-          >
-            <CheckSquare2 /> New task
-          </button>
-          <button
-            onClick={() => {
-              setGoalForm("new");
-              setQuickAdd(false);
-            }}
-          >
-            <Target /> New goal
-          </button>
-        </div>
-      )}
-      {!subPage && <BottomNav active={page} onChange={navigate} />}
-      {eventForm && (
-        <EventForm
-          initial={eventForm.initial}
-          defaults={eventForm.defaults}
-          onClose={() => setEventForm(null)}
-        />
-      )}
-      {taskForm && (
-        <TaskForm
-          initial={taskForm.initial}
-          draft={taskForm.draft}
-          scheduleRequested={taskForm.scheduleRequested}
-          onClose={() => setTaskForm(null)}
-          openPlanner={openPlannerFromForm(taskForm)}
-        />
-      )}
-      {goalForm && (
-        <GoalForm
-          initial={goalForm === "new" ? undefined : goalForm}
-          onClose={() => setGoalForm(null)}
-        />
-      )}
-      {tour && (
-        <Tour
-          key={`${tour.mode}-${tour.steps[0]?.area}-${tour.start}`}
-          steps={tour.steps}
-          startIndex={tour.start}
-          mode={tour.mode}
-          navigate={showView}
-          onClose={closeTour}
-        />
-      )}
-    </div>
+        )}
+        {quickAdd && (
+          <div className="quick-add">
+            <button
+              onClick={() => {
+                createEvent();
+                setQuickAdd(false);
+              }}
+            >
+              <CalendarPlus /> New event
+            </button>
+            <button
+              onClick={() => {
+                setTaskForm({});
+                setQuickAdd(false);
+              }}
+            >
+              <CheckSquare2 /> New task
+            </button>
+            <button
+              onClick={() => {
+                setGoalForm("new");
+                setQuickAdd(false);
+              }}
+            >
+              <Target /> New goal
+            </button>
+          </div>
+        )}
+        {!subPage && <BottomNav active={page} onChange={navigate} />}
+        {eventForm && (
+          <EventForm
+            initial={eventForm.initial}
+            defaults={eventForm.defaults}
+            onClose={() => setEventForm(null)}
+          />
+        )}
+        {taskForm && (
+          <TaskForm
+            initial={taskForm.initial}
+            draft={taskForm.draft}
+            scheduleRequested={taskForm.scheduleRequested}
+            onClose={() => setTaskForm(null)}
+            openPlanner={openPlannerFromForm(taskForm)}
+          />
+        )}
+        {goalForm && (
+          <GoalForm
+            initial={goalForm === "new" ? undefined : goalForm}
+            onClose={() => setGoalForm(null)}
+          />
+        )}
+        {tour && (
+          <Tour
+            key={`${tour.mode}-${tour.steps[0]?.area}-${tour.start}`}
+            steps={tour.steps}
+            startIndex={tour.start}
+            mode={tour.mode}
+            navigate={showView}
+            onClose={closeTour}
+          />
+        )}
+      </div>
+    </NotificationsProvider>
   );
 }
 

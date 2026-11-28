@@ -8,7 +8,10 @@ import {
   rowToGoal,
   rowToProfile,
   rowToTask,
+  notificationSettingsToRow,
+  rowToNotificationSettings,
   taskToRow,
+  type NotificationPreferencesRow,
   type CloudChanges,
   type EventRow,
   type GoalRow,
@@ -64,6 +67,18 @@ export async function loadCloudData(
   // The sign-in email is the source of truth for the profile's email.
   if (user.email) preferences = { ...preferences, email: user.email };
 
+  // Optional until supabase/migrations/003_notifications.sql has been run.
+  const notifications = await client
+    .from("notification_preferences")
+    .select("*")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!notifications.error && notifications.data)
+    preferences = {
+      ...preferences,
+      notifications: rowToNotificationSettings(notifications.data as NotificationPreferencesRow),
+    };
+
   const [goals, tasks, events, seen] = await Promise.all([
     client.from("goals").select("*").eq("user_id", user.id),
     client.from("tasks").select("*").eq("user_id", user.id),
@@ -104,6 +119,14 @@ export async function pushCloudChanges(
 ): Promise<void> {
   if (c.profile) {
     const r = await writeProfile(client, profileToRow(userId, c.profile), "upsert");
+    if (!r.error && c.profile.notifications) {
+      const n = await client
+        .from("notification_preferences")
+        .upsert(notificationSettingsToRow(userId, c.profile.notifications));
+      // Before migration 003 the table doesn't exist; the settings still apply on this device.
+      if (n.error && !/notification_preferences|schema cache|does not exist/i.test(n.error.message))
+        fail("Saving notification settings", n.error);
+    }
     fail("Saving profile", r.error);
   }
   if (c.goals.upsert.length) {
