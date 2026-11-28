@@ -27,6 +27,8 @@
     margin: 0;
     background: var(--soft);
     color: var(--ink);
+    /* Safety net: nothing may make the page scroll sideways on a phone. */
+    overflow-x: clip;
   }
   button,
   input,
@@ -270,6 +272,12 @@ h2 {
 }
 .home-header > div:first-child {
   flex: 1;
+  /* Lets the greeting shrink and wrap instead of widening the page. */
+  min-width: 0;
+}
+.home-header > .icon-button,
+.home-header > .avatar {
+  flex: none;
 }
 .home-header p {
   font-size: 13px;
@@ -278,7 +286,9 @@ h2 {
 }
 .home-header h1 {
   font-size: 25px;
-  white-space: nowrap;
+  /* Long names wrap onto a second line rather than pushing the page sideways. */
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .notification {
   position: relative;
