@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => {
     build: {
       sourcemap: emitSourcemaps ? "inline" : false,
       minify: !emitSourcemaps,
+      // Keep CSS fallbacks (100vh before 100dvh, overflow hidden before clip, …) for
+      // older Chromium-based browsers such as Huawei Browser and older Android WebViews.
+      cssTarget: ["chrome87", "edge88", "firefox78", "safari14"],
     },
     plugins: [
       react(),

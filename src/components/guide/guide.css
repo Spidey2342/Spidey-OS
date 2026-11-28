@@ -2,7 +2,10 @@
 
 .tour {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 90; /* above the bottom nav and +, below sheets and dialogs */
   pointer-events: none; /* the app stays usable underneath */
 }
@@ -12,7 +15,10 @@
   pointer-events: none;
 }
 .tour-dim {
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: rgba(24, 43, 58, 0.42);
   animation: tour-fade 240ms ease both;
 }

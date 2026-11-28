@@ -68,10 +68,22 @@ export async function subscribeWebPush(): Promise<WebPushSubscription> {
     );
   const reg = await registration();
   const existing = await reg.pushManager.getSubscription();
-  const sub =
-    existing ??
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) }));
-  return toPlain(sub);
+  if (existing) return toPlain(existing);
+  try {
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(key),
+    });
+    return toPlain(sub);
+  } catch (e) {
+    // Chrome reports "Registration failed - push service error" when its push
+    // service refuses or can't be reached (no connection, or no Google services).
+    if (e instanceof DOMException && (e.name === "AbortError" || /push service/i.test(e.message)))
+      throw new Error(
+        "This browser couldn't connect to its push service. Check your connection and try again. If it keeps failing, this browser can't receive push notifications on this phone.",
+      );
+    throw e;
+  }
 }
 
 export async function unsubscribeWebPush() {

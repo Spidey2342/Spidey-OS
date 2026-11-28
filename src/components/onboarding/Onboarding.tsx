@@ -17,6 +17,7 @@ import { useAppStore } from "../../store/AppStore";
 import type { Preferences } from "../../types";
 import { CATEGORY_NOTES } from "../guide/guideContent";
 import { SpideyMark } from "../splash/SpideyMark";
+import { useBackHandler } from "../../lib/backStack";
 import { Button, Input, Select } from "../ui";
 import "./onboarding.css";
 
@@ -70,6 +71,7 @@ export function Onboarding({ onFinish }: { onFinish: (setup: Partial<Preferences
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
   };
   const back = () => setStep((s) => Math.max(s - 1, 0));
+  useBackHandler(step > 0, back, step);
   const finish = (tour: boolean) =>
     onFinish(
       { name: name.trim(), timezone, planningStart, planningEnd, weekStartsOn },

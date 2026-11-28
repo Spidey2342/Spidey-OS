@@ -28,7 +28,7 @@
     background: var(--soft);
     color: var(--ink);
     /* Safety net: nothing may make the page scroll sideways on a phone. */
-    overflow-x: clip;
+    overflow-x: hidden;
   }
   button,
   input,
@@ -57,7 +57,7 @@
 
 .app-shell {
   width: 100%;
-  min-height: 100dvh;
+  min-height: 100vh;
   background: var(--warm);
   padding-bottom: calc(78px + env(safe-area-inset-bottom));
 }
@@ -457,8 +457,10 @@ h2 {
   min-height: 58px;
   position: relative;
   text-align: left;
+  border: 1px solid var(--line); /* fallback where color-mix is unsupported */
   border: 1px solid color-mix(in srgb, var(--event-colour) 65%, white);
   border-left: 3px solid var(--event-colour);
+  background: var(--soft); /* fallback */
   background: color-mix(in srgb, var(--event-colour) 9%, white);
   padding: 13px 16px;
   border-radius: 10px;
@@ -994,7 +996,10 @@ h2 {
 .overlay {
   position: fixed;
   z-index: 100;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1002,7 +1007,7 @@ h2 {
 }
 .sheet {
   width: 100%;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100vh - 32px);
   border-radius: 16px 16px 0 0;
   background: var(--warm);
   display: flex;
@@ -1202,7 +1207,7 @@ h2 {
 }
 .modal {
   width: 100%;
-  max-height: calc(100dvh - 40px);
+  max-height: calc(100vh - 40px);
   overflow-y: auto;
   background: white;
   border-radius: 12px;
@@ -1688,5 +1693,24 @@ h2 {
   .sheet-header {
     padding-left: 16px;
     padding-right: 16px;
+  }
+}
+
+/* Modern viewport units and clipping, only where supported. Older Android browsers
+   (e.g. Huawei Browser) keep the 100vh / overflow-x: hidden values above. */
+@supports (height: 100dvh) {
+  .app-shell {
+    min-height: 100dvh;
+  }
+  .sheet {
+    max-height: calc(100dvh - 32px);
+  }
+  .modal {
+    max-height: calc(100dvh - 40px);
+  }
+}
+@supports (overflow-x: clip) {
+  body {
+    overflow-x: clip;
   }
 }

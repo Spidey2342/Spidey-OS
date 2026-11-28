@@ -17,7 +17,13 @@ export function NotificationSettingsPanel() {
   const save = (patch: Partial<typeof settings>) =>
     updatePreferences({ notifications: { ...settings, quietHours: quiet, ...patch } });
 
-  const active = !!n && n.permission === "granted" && n.deviceEnabled && !n.unavailable;
+  // In a browser, permission alone isn't enough: there must be a working push subscription.
+  const active =
+    !!n &&
+    n.permission === "granted" &&
+    n.deviceEnabled &&
+    !n.unavailable &&
+    (n.platform !== "web" || n.pushRegistered);
   const where = n?.platform === "android" ? "this phone" : "this browser";
 
   const status = !n

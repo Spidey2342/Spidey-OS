@@ -7,6 +7,7 @@ body:has(.onboarding) {
   max-width: 600px;
   margin: 0 auto;
   background: var(--warm);
+  min-height: 100vh; /* fallback: older Android browsers */
   min-height: 100dvh;
   display: flex;
   flex-direction: column;

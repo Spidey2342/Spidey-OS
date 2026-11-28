@@ -6,6 +6,7 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
+import { useBackHandler } from "../../lib/backStack";
 
 export function Button({
   variant = "primary",
@@ -85,6 +86,7 @@ export function Sheet({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  useBackHandler(true, onClose);
   return (
     <div
       className="overlay"
@@ -117,6 +119,7 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  useBackHandler(true, onClose);
   return (
     <div
       className="overlay modal-overlay"

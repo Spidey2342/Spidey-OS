@@ -14,6 +14,7 @@ import {
 import { Tour } from "./components/guide/Tour";
 import { useGuide } from "./components/guide/useGuide";
 import { Onboarding } from "./components/onboarding/Onboarding";
+import { useBackHandler } from "./lib/backStack";
 import { NotificationsProvider } from "./notifications/NotificationsProvider";
 import type { ReminderRoute } from "./notifications/planner";
 import { BottomNav, type MainPage } from "./components/navigation/BottomNav";
@@ -156,6 +157,13 @@ function SpideyApp() {
     }
     setTour(null);
   };
+
+  // Back button / gesture: close the newest layer first. While the tour runs it owns
+  // Back (it skips the tour), so screen layers wait until it ends.
+  const inApp = guide.onboarded && !tour;
+  useBackHandler(inApp && page !== "home", () => navigate("home"));
+  useBackHandler(inApp && !!subPage, () => (subPage === "planner" ? closePlanner() : setSubPage(null)));
+  useBackHandler(inApp && quickAdd, () => setQuickAdd(false));
 
   // New users set up their workspace first; the tour is offered at the end.
   if (!guide.onboarded)

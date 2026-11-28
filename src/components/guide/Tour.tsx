@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useBackHandler } from "../../lib/backStack";
 import { Button } from "../ui";
 import { AREAS, type TourStep, type TourView } from "./guideContent";
 import "./guide.css";
@@ -163,6 +164,7 @@ export function Tour({
   }, [last, index, onClose]);
   const back = useCallback(() => setIndex((i) => Math.max(0, i - 1)), []);
   const skip = useCallback(() => onClose("skipped", index), [index, onClose]);
+  useBackHandler(true, skip);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
