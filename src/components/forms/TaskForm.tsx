@@ -50,8 +50,10 @@ export function TaskForm({
 }) {
   const store = useAppStore();
   const [task, setTask] = useState<Task>(() => draft ?? initial ?? blankTask(store.today));
+  // New tasks are scheduled by default: the form suggests a free slot before the
+  // deadline and saving books it. Existing tasks keep whatever they had.
   const [schedule, setSchedule] = useState(
-    scheduleRequested ?? !!(draft ?? initial)?.scheduledStartAt,
+    scheduleRequested ?? (draft ?? initial ? !!(draft ?? initial)?.scheduledStartAt : true),
   );
   const [error, setError] = useState("");
   const [dueError, setDueError] = useState("");
@@ -107,7 +109,9 @@ export function TaskForm({
     }
     // The user explicitly asked to schedule: never save silently without a slot.
     if (withSchedule && schedulable && !currentSlotValid && !suggestion) {
-      setDueError("No free slot fits this task before its deadline");
+      setDueError(
+        "No free slot fits this task before its deadline. Change the deadline or duration, or use Save task to keep it unscheduled.",
+      );
       return;
     }
     // Turning scheduling off releases the slot; the deadline is untouched.
@@ -257,7 +261,7 @@ export function TaskForm({
             <small>
               {isClosed(task)
                 ? `${STATUS_LABELS[task.status]} tasks cannot be scheduled`
-                : "Find an available time before the deadline"}
+                : "Book a free time on your schedule before the deadline"}
             </small>
           </span>
           <input
